@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Info - Final Ultimate App</title>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"></script>
+
+<!-- Google AdSense (Replace ca-pub-XXXX) -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXX"
+     crossorigin="anonymous"></script>
+
+<style>
+body{font-family:Arial;margin:0;background:#eef2f3}
+header{background:#0f2027;color:white;padding:20px;text-align:center}
+nav{background:#203a43;padding:10px;text-align:center}
+nav a{color:white;margin:10px;text-decoration:none}
+.container{padding:20px}
+.card{background:white;padding:15px;margin:10px 0;border-radius:10px}
+button{padding:8px;margin:5px;background:green;color:white;border:none}
+input,select{padding:8px;margin:5px;width:100%}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Quick Info - Ultimate Platform</h1>
+<p>GK | GS | Hindi | PG | PYQ | Quiz | App | Earning</p>
+</header>
+
+<nav>
+<a href="#quiz">Quiz</a>
+<a href="#add">Add Question</a>
+<a href="#leader">Leaderboard</a>
+</nav>
+
+<div class="container">
+
+<!-- LOGIN -->
+<div class="card">
+<h2>Login / Signup</h2>
+<input id="email" placeholder="Email">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="signup()">Signup</button>
+<button onclick="login()">Login</button>
+<p id="user"></p>
+</div>
+
+<!-- ADD QUESTION -->
+<div class="card" id="add">
+<h2>Add Question</h2>
+<select id="cat">
+<option>GK</option>
+<option>GS</option>
+<option>Hindi</option>
+<option>PG</option>
+<option>PYQ</option>
+</select>
+<input id="q" placeholder="Question">
+<input id="a" placeholder="Answer">
+<button onclick="addData()">Save</button>
+</div>
+
+<!-- QUIZ -->
+<div class="card" id="quiz">
+<h2>Quiz</h2>
+<p id="timer">Time: 30</p>
+<p id="quizQ"></p>
+<input id="userAns" placeholder="Your Answer">
+<button onclick="submitAns()">Submit</button>
+<p id="score"></p>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="card" id="leader">
+<h2>Leaderboard 🏆</h2>
+<div id="leaderboard"></div>
+</div>
+
+<!-- ADS -->
+<div class="card">
+<h2>Advertisement</h2>
+<ins class="adsbygoogle"
+     style="display:block"
+     data-ad-client="ca-pub-XXXXXXXX"
+     data-ad-slot="1234567890"
+     data-ad-format="auto"></ins>
+<script>
+(adsbygoogle = window.adsbygoogle || []).push({});
+</script>
+</div>
+
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "YOUR_DB_URL",
+  projectId: "YOUR_ID",
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const auth = firebase.auth();
+
+let questions=[];
+let index=0,score=0,time=30,timer;
+let currentUser="";
+
+function signup(){auth.createUserWithEmailAndPassword(email.value,pass.value)}
+function login(){auth.signInWithEmailAndPassword(email.value,pass.value)}
+
+auth.onAuthStateChanged(user=>{
+if(user){currentUser=user.email;user.innerText="Logged in: "+user.email}
+});
+
+function addData(){
+let cat=cat.value;
+let ques=q.value;
+let ans=a.value;
+
+db.ref('questions').push({category:cat,question:ques,answer:ans});
+}
+
+// LOAD QUESTIONS
+ db.ref('questions').on('value',snap=>{
+questions=[];
+snap.forEach(d=>questions.push(d.val()));
+startQuiz();
+});
+
+function startQuiz(){index=0;score=0;nextQ()}
+
+function nextQ(){
+if(index>=questions.length){
+quizQ.innerText="Quiz Over";
+score.innerText="Final Score: "+score;
+saveResult();
+return;
+}
+quizQ.innerText=questions[index].question;
+userAns.value='';
+time=30;
+startTimer();
+}
+
+function startTimer(){
+clearInterval(timer);
+timer=setInterval(()=>{
+time--;
+timer.innerText="Time: "+time;
+if(time<=0){clearInterval(timer);index++;nextQ();}
+},1000);
+}
+
+function submitAns(){
+clearInterval(timer);
+let ans=userAns.value;
+if(ans.toLowerCase()===questions[index].answer.toLowerCase()) score++;
+index++; nextQ();
+}
+
+function saveResult(){
+if(!currentUser) return;
+db.ref('results').push({user:currentUser,score:score});
+}
+
+function loadLeaderboard(){
+db.ref('results').on('value',snap=>{
+let data=[];
+snap.forEach(d=>data.push(d.val()));
+
+data.sort((a,b)=>b.score-a.score);
+let html='';
+data.slice(0,10).forEach((d,i)=>{
+html+=`<p>${i+1}. ${d.user} - ${d.score}</p>`;
+});
+leaderboard.innerHTML=html;
+});
+}
+
+loadLeaderboard();
+</script>
+
+</body>
+</html>
